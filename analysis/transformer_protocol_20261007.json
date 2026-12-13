@@ -1,0 +1,147 @@
+{
+  "protocol": "vibeplace-seven-class-transformer-nested-four-pose-v1",
+  "status": "frozen_before_training_and_outer_test_evaluation",
+  "date": "2026-10-07",
+  "raw_data_root": "../vibeplace-data",
+  "research_root": ".",
+  "model_family": "Freshly initialized compact Transformer; no prior trained model weights",
+  "classes": ["bed", "clothes", "computerIron", "desk", "plasticChair", "sofa", "stone"],
+  "label_mapping": "artifacts/analysis-20261007/summary/label_mapping_20261007.json",
+  "group_unit": "One archive / one user-confirmed stationary physical placement, approximately 1000 repeated measurements",
+  "source_integrity": "Verify all 28 archive SHA-256 values against the label mapping and save hashes of preprocessing, trainer, architecture, protocol, manifest and model-selection result with artifacts",
+  "record_selection": {
+    "expected_raw_records": 28000,
+    "expected_retained_records": 27999,
+    "exclude_before_training": [
+      {
+        "archive": "bed_front_vertically.zip",
+        "record_id": "20260926T212624035Z_c32dfaf3-fbe2-4f25-8249-71749839a0bf",
+        "sample_index": 612,
+        "reason": "Pre-existing metadata audio-read-stall warning; maximum read gap 249.356568 ms"
+      }
+    ],
+    "retain": "All other quality flags, including clipping, active/pre RMS below 0 dB, one tilted record and the recorded ringer-mode change; do not exclude samples based on model errors",
+    "unexpected_invalid_data": "Stop and inspect if preprocessing excludes any additional record; preserve the original frozen protocol and record any necessary integrity-related revision before training"
+  },
+  "pose_ids": {
+    "0": {"screen_face": "face_up", "inplane_orientation": "vertical"},
+    "1": {"screen_face": "face_down", "inplane_orientation": "vertical"},
+    "2": {"screen_face": "face_up", "inplane_orientation": "horizontal"},
+    "3": {"screen_face": "face_down", "inplane_orientation": "horizontal"}
+  },
+  "pose_source": "Confirmed external labels; pose IDs are not UTC collection-order ranks. Corrected sofa filenames must use SHA-verified external mapping.",
+  "primary_split": {
+    "outer_folds": [0, 1, 2, 3],
+    "rule": "Outer fold p tests all seven groups of pose p and develops only on the 21 groups of the other three poses. Every retained record is tested exactly once across the four outer folds.",
+    "group_id_rule": "groups = 4 * class_index + pose",
+    "outer_development_groups": 21,
+    "outer_test_groups": 7,
+    "outer_test_records": {"0": 6999, "1": 7000, "2": 7000, "3": 7000},
+    "separation": "All samples and all prefixes from one stationary placement remain in the same split. No record-level random train/test split. An outer test group cannot participate in that outer fold's inner fitting or selection."
+  },
+  "inner_selection": {
+    "folds": "The three pose IDs other than the outer test pose",
+    "rule": "For each outer pose p, inner fold q validates all seven groups with pose q and trains the 14 groups whose poses are neither p nor q",
+    "normalization": "Fit learned normalization, PCA, representation pretraining, calibration and all other fitted transforms using the 14 inner training groups only",
+    "candidate_selection": "Choose a separate winner within each outer fold by equal-batch validation accuracy aggregated over its three inner folds, tie by lower equal-batch validation cross-entropy, then lower parameter count, then stable candidate identifier",
+    "checkpoint_selection": "Highest equal-batch validation accuracy; on an accuracy tie, lower equal-batch validation cross-entropy; preserve the earlier epoch if both metrics tie",
+    "maximum_epochs": 30,
+    "early_stopping_patience": 6,
+    "refit_epoch_selection": "ceil(median(selected candidate's three best inner epochs)); no refit early stopping",
+    "jobs": 48,
+    "cross_outer_selection": "No global winner chosen using outer test scores; each outer model is independently selected using its own three inner folds"
+  },
+  "frozen_search_space": {
+    "architecture_source": "analysis/surface_transformer.py",
+    "architecture_version": "vibeplace-surface-transformer-v1",
+    "presets": {
+      "ft32": {"variant": "ft", "width": 32, "heads": 4, "depth": 2},
+      "ft64": {"variant": "ft", "width": 64, "heads": 4, "depth": 2},
+      "spectral64": {"variant": "spectral", "width": 64, "heads": 4, "depth": 2},
+      "hybrid64": {"variant": "hybrid", "width": 64, "heads": 4, "depth": 2}
+    },
+    "common": {
+      "num_classes": 7, "ff_multiplier": 2, "dropout": 0.15,
+      "attention_dropout": 0.10, "feature_dropout": 0.05,
+      "layer_norm_epsilon": 0.00001,
+      "audio_bands": 64, "audio_frames": 298, "audio_segments": 4,
+      "accel_frames": 600, "accel_channels": 4, "accel_segments": 24,
+      "tabular_features": 108
+    },
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.01,
+    "label_smoothing": 0.05,
+    "batch_size": 128,
+    "gradient_clip_norm": 5.0,
+    "gradient_nonfinite": "Abort on a nonfinite gradient norm",
+    "learning_rate_schedule": "constant",
+    "augmentation": "Model dropout and scalar feature masking only; no additional data augmentation",
+    "sampling": "Shuffle unique training rows once per epoch using independent numpy.default_rng(seed); do not duplicate or resample validation/test rows",
+    "training_loss_weights": "Inverse training-group record count, normalized to mean one across training records",
+    "normalization": {
+      "fit_scope": "Training rows for the current inner or refit split only",
+      "moments_precision": "float64",
+      "moment_weighting": "Each training record receives equal weight; population variance from sum/sum-of-squares, with negative numerical variance clamped to zero",
+      "audio": "One mean and standard deviation per frequency band, across training rows and time frames",
+      "accel": "One mean and standard deviation per channel, across training rows and time samples",
+      "tabular": "One mean and standard deviation per feature across training rows",
+      "minimum_standard_deviation": 0.000001,
+      "after_standardization_clip": [-8, 8],
+      "deployment": "Persist exact fitted moments with every checkpoint"
+    },
+    "precision": "FP32; AMP and TF32 disabled; deterministic algorithms enabled; cuDNN disabled because the Transformer has no convolution and the installed cuDNN runtime is mismatched",
+    "inner_seed": "20261007 + outer_pose * 100 + inner_pose * 10; same seed for all candidates at a given split",
+    "final_seed": "20261007 + outer_pose * 100 + 99",
+    "implementation_manifest": "Trainer must persist the full resolved arguments, input normalization and augmentation definitions, all resolved architecture configurations, parameter counts, environment versions and source hashes before its first training job"
+  },
+  "refit": {
+    "jobs": 4,
+    "training_groups": "All 21 development groups for the particular outer fold",
+    "initialization": "Fresh weights at the final seed; no inner checkpoint or earlier trained model weights",
+    "normalization": "Refit learned preprocessing on those 21 development groups",
+    "epochs": "Fixed by the ceiling of the median inner best epoch for that outer fold's winning candidate",
+    "forbidden": "No outer-test data or labels in that outer fold's fitting, self-supervised pretraining, normalization, calibration, model selection, epoch selection, stopping or seed selection"
+  },
+  "primary_test": {
+    "opening": "Compute outer test predictions and metrics only after all 48 inner jobs and all four fresh outer refits are complete and every selected configuration, epoch count, seed, source hash and final checkpoint has been saved",
+    "metric": "Mean top-1 accuracy across all 28 stationary placement groups using their out-of-fold predictions; each group receives equal weight",
+    "expected_oof_rows": 27999,
+    "expected_oof_groups": 28,
+    "numerical_target": 0.8655,
+    "report_also": ["Micro record accuracy", "Macro class recall", "7 by 7 confusion matrix", "Each outer fold's score and chosen model", "Per-class and per-batch recall", "Four-new-class subset accuracy using original seven-class predictions", "Three-reused-class subset accuracy", "Model parameter counts and serialized artifact bytes"],
+    "new_class_subset": ["clothes", "computerIron", "plasticChair", "stone"],
+    "previously_inspected_class_subset": ["bed", "desk", "sofa"],
+    "uncertainty": "Do not treat 27999 correlated records as independent placements for binomial confidence intervals. Report all 28 group results, all four outer-fold results and disclose the small number of independent placements.",
+    "after_opening": "Keep this first frozen nested-CV result. Any changes guided by its outer results are exploratory development and require future independently collected test batches for fresh confirmation."
+  },
+  "deployment": {
+    "input_duration_seconds": 3.0,
+    "model": "One fresh Transformer fitted to all 28 retained placement groups, separately labeled as the deployment model",
+    "selection": "Select the preset with highest mean inner-validation equal-group accuracy across all 12 inner folds for that preset; tie by lower mean inner-validation equal-group cross-entropy, then lower parameter count, then stable preset identifier",
+    "epochs": "ceil(median(all 12 inner best epochs of the selected deployment preset))",
+    "seed": 20261407,
+    "normalization": "Freshly fit normalization on all 27999 retained records in all 28 groups",
+    "training": "Fresh initialization; fixed selected epoch count; same frozen optimization and preprocessing settings",
+    "selection_excludes": "No outer test scores or best-outer-fold selection in the final preset or epoch decision",
+    "evaluation_scope": "This all-data deployment model has no independent test claim. Nested out-of-fold metrics estimate the held-out training-and-selection procedure, and must not be attributed as a directly measured independent-test accuracy of the all-data model.",
+    "primary_export": "FP32 ONNX mobile prototype",
+    "quantization_calibration": "Selected model training groups only if a quantized export is later attempted",
+    "parity": "Verify exported model predictions against the trained source model on the laboratory host; report parity separately from statistical generalization. Device inference and Android integration remain future work; do not describe lab latency as phone latency.",
+    "no_claims_without_data": ["Adaptive early stopping", "Unknown-surface rejection", "Unseen physical material classification", "Cross-phone generalization"]
+  },
+  "reference": {
+    "url": "https://arxiv.org/abs/2007.03874",
+    "section": "VI-D1 / Table I",
+    "reported_accuracy": 0.8655,
+    "experiment": "24 locations/surfaces, approximately 30 to 35 samples per location, moderate placement restrictions, mean four-fold accuracy",
+    "interpretation": "The paper's accuracy is a numerical project target. Different classes, data collection and split protocols preclude claiming method superiority from these two percentages alone."
+  },
+  "limits": [
+    "Each class-pose combination contains one stationary placement; repeated recordings within that placement are correlated",
+    "Surface identity is confounded with collection date and environment",
+    "Bed, desk and sofa batches were already inspected during prior model development; primary test is held out from this Transformer cycle, with historical development exposure disclosed",
+    "All four recorded poses are represented in outer evaluation, but each class-pose combination has only one stationary placement and cannot establish performance on arbitrary new placements",
+    "Accuracy at or above the target is an empirical objective, not a guaranteed outcome"
+  ]
+}

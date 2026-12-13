@@ -1,0 +1,178 @@
+{
+  "protocol": "vibeplace-seven-class-ft64-one-second-grouped-followup-v1",
+  "status": "frozen_before_followup_training_and_test_evaluation",
+  "date": "2026-10-07",
+  "raw_data_root": "../vibeplace-data",
+  "research_root": ".",
+  "prior_protocol": "transformer_protocol_20261007.json",
+  "model_family": "Fixed FT64 Transformer, freshly initialized for every training run",
+  "classes": ["bed", "clothes", "computerIron", "desk", "plasticChair", "sofa", "stone"],
+  "label_mapping": "artifacts/analysis-20261007/summary/label_mapping_20261007.json",
+  "group_unit": "One archive / one user-confirmed stationary physical placement; all original recordings and their segments remain together",
+  "source_integrity": "Verify the same 28 archive SHA-256 values and parent-record identities as the completed three-second cache; save source, protocol, cache and selection hashes with each result",
+  "record_selection": {
+    "expected_raw_parent_records": 28000,
+    "expected_retained_parent_records": 27999,
+    "segments_per_parent": 3,
+    "expected_retained_records": 83997,
+    "exclude_before_training": [
+      {
+        "archive": "bed_front_vertically.zip",
+        "record_id": "20260926T212624035Z_c32dfaf3-fbe2-4f25-8249-71749839a0bf",
+        "sample_index": 612,
+        "reason": "Same previously excluded audio-read-stall parent; exclude all three derived segments"
+      }
+    ],
+    "retain": "Every other previously retained parent and all three of its segments, including previously documented clipping and weak-signal flags",
+    "unexpected_invalid_data": "Stop and inspect if any parent or segment cannot satisfy the frozen input contract; do not silently remove difficult or misclassified segments"
+  },
+  "segmentation": {
+    "duration_seconds": 1.0,
+    "source_duration_seconds": 3.0,
+    "segments": [
+      {"segment_index": 0, "start_seconds": 0.0, "end_seconds": 1.0, "label": "first_second_startup"},
+      {"segment_index": 1, "start_seconds": 1.0, "end_seconds": 2.0, "label": "second_second_continuing_vibration"},
+      {"segment_index": 2, "start_seconds": 2.0, "end_seconds": 3.0, "label": "third_second_continuing_vibration"}
+    ],
+    "audio": "Split the active PCM interval into three nonoverlapping 44100-sample segments, starting at ceil(excitation_request_frame_estimate). Recompute the existing 72 audio statistics from each one-second PCM segment.",
+    "accelerometer": "Use only events inside each one-second interval; express their timestamps relative to that segment start, independently remove the segment's own DC component, and recompute the existing 36 acceleration statistics at duration=1 second. Preserve explicit boundary and interpolation conventions in the cache manifest.",
+    "features": "108 dimensions per segment: 72 acoustic plus 36 acceleration statistics, with the same named feature order as the FT64 three-second input",
+    "feature_recomputation": "Read original signals and recompute one-second features. Do not divide, copy or truncate the previously pooled three-second feature vector.",
+    "metadata": "parent_index and segment_index identify provenance and grouping only; neither is a model input",
+    "coverage_check": "Every retained parent has exactly one segment of each index 0,1,2; all three inherit exactly the same class, physical group and pose",
+    "interpretation": "All segments were recorded during one continuous three-second vibration. Only segment 0 is a proxy for starting vibration and acquiring one second; segments 1 and 2 represent later responses after vibration is already running. Their accuracy must not be presented as independent one-second start-and-stop experiments."
+  },
+  "pose_ids": {
+    "0": {"screen_face": "face_up", "inplane_orientation": "vertical"},
+    "1": {"screen_face": "face_down", "inplane_orientation": "vertical"},
+    "2": {"screen_face": "face_up", "inplane_orientation": "horizontal"},
+    "3": {"screen_face": "face_down", "inplane_orientation": "horizontal"}
+  },
+  "primary_split": {
+    "outer_folds": [0, 1, 2, 3],
+    "rule": "Outer fold p tests all seven physical groups of pose p and develops on the other 21 groups, exactly matching the established parent-level split",
+    "group_id_rule": "groups = 4 * class_index + pose",
+    "outer_development_groups": 21,
+    "outer_test_groups": 7,
+    "outer_test_parent_records": {"0": 6999, "1": 7000, "2": 7000, "3": 7000},
+    "outer_test_segment_records": {"0": 20997, "1": 21000, "2": 21000, "3": 21000},
+    "separation": "All segments from one parent and all parents from one stationary placement remain in the same split. Randomly splitting segment rows is forbidden."
+  },
+  "inner_selection": {
+    "folds": "The three pose IDs other than the outer test pose",
+    "rule": "For outer p and inner q, validate all seven groups with pose q and train the 14 groups whose poses are neither p nor q",
+    "candidate_selection": "No architecture search in this follow-up: FT64 is fixed before one-second results",
+    "normalization": "Fit per-feature moments on only the segment rows in the 14 inner training groups",
+    "checkpoint_selection": "Highest equal-group validation accuracy over all one-second validation segments; tie by lower equal-group validation cross-entropy; preserve earlier epoch if both tie",
+    "maximum_epochs": 30,
+    "early_stopping_patience": 6,
+    "refit_epoch_selection": "ceil(median(the three best inner epochs for the current outer fold))",
+    "jobs": 12,
+    "forbidden": "No per-segment-position model selection, position-specific checkpoint selection, outer-score tuning or seed selection"
+  },
+  "frozen_search_space": {
+    "architecture_source": "analysis/surface_transformer.py",
+    "architecture_version": "vibeplace-surface-transformer-v1",
+    "presets": {"ft64": {"variant": "ft", "width": 64, "heads": 4, "depth": 2}},
+    "common": {
+      "num_classes": 7, "ff_multiplier": 2, "dropout": 0.15,
+      "attention_dropout": 0.10, "feature_dropout": 0.05,
+      "layer_norm_epsilon": 0.00001,
+      "audio_bands": 64, "audio_frames": 298, "audio_segments": 4,
+      "accel_frames": 600, "accel_channels": 4, "accel_segments": 24,
+      "tabular_features": 108
+    },
+    "input_contract": "Only the standardized 108-dimensional one-second tabular vector is consumed by FT64. The unused signal-branch dimensions in its inherited configuration are not one-second input requirements.",
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.01,
+    "label_smoothing": 0.05,
+    "batch_size": 128,
+    "gradient_clip_norm": 5.0,
+    "gradient_nonfinite": "Abort on a nonfinite gradient norm",
+    "learning_rate_schedule": "constant",
+    "augmentation": "Model dropout and scalar-feature masking only",
+    "sampling": "Shuffle every unique training segment row once per epoch using independent numpy.default_rng(seed)",
+    "training_loss_weights": "Inverse training-group segment count, normalized to mean one over training segment rows",
+    "normalization": {
+      "fit_scope": "Training segment rows of the current inner or refit split only",
+      "moments_precision": "float64",
+      "moment_weighting": "Equal weight for every training segment; population variance from sum/sum-of-squares with negative numerical variance clamped to zero",
+      "tabular": "One mean and standard deviation per feature",
+      "minimum_standard_deviation": 0.000001,
+      "after_standardization_clip": [-8, 8],
+      "deployment": "Persist exact fitted tabular_mean and tabular_std with each checkpoint"
+    },
+    "precision": "FP32; AMP and TF32 disabled; deterministic algorithms enabled; cuDNN disabled",
+    "inner_seed": "20261007 + outer_pose * 100 + inner_pose * 10",
+    "final_seed": "20261007 + outer_pose * 100 + 99",
+    "implementation_manifest": "Save resolved model configuration, optimizer and preprocessing settings, cache hashes, source hashes, runtime versions, parameter count and seed before training"
+  },
+  "refit": {
+    "jobs": 4,
+    "training_groups": "All 21 development groups for that outer fold, including all three segments of each parent",
+    "initialization": "Fresh random weights at the fixed final seed; no previous model or inner checkpoint weights",
+    "normalization": "Refit one-second feature normalization on all segment rows in the 21 development groups",
+    "epochs": "Fixed ceiling of the median three inner best epochs; no refit early stopping",
+    "forbidden": "No outer test information in that fold's fitting, learned preprocessing, stopping or epoch selection"
+  },
+  "primary_test": {
+    "opening": "Complete all 12 inner jobs and all four fresh one-second outer refits before computing any one-second outer test predictions",
+    "metric": "Mean top-1 accuracy across all 28 physical groups using every one-second out-of-fold segment prediction; each physical group receives equal weight",
+    "expected_oof_rows": 83997,
+    "expected_oof_parent_records": 27999,
+    "expected_oof_groups": 28,
+    "numerical_target": 0.8655,
+    "report_also": [
+      "Micro segment accuracy and macro class recall",
+      "Seven-by-seven confusion matrix and each class/group/outer-pose score",
+      "Separate segment-0, segment-1 and segment-2 scores from exactly the same trained models",
+      "Segment-0 score highlighted as the first-second measurement proxy",
+      "Four-new-class and three-reused-class subset scores, preserving seven-way predictions",
+      "Training epochs, optimizer steps, elapsed training time and parameter count"
+    ],
+    "new_class_subset": ["clothes", "computerIron", "plasticChair", "stone"],
+    "previously_inspected_class_subset": ["bed", "desk", "sofa"],
+    "optional_parent_aggregation": "Average the three held-out segment logits for each parent and classify the average. Label this explicitly as three-second, three-prediction aggregation; it does not measure one-second recognition.",
+    "coverage_check": "Each retained parent and its three segment positions appear exactly once in the combined outer predictions",
+    "uncertainty": "Segment count is not independent placement count. Report the 28 physical-group results and four outer-pose results; do not use 83997 independent-sample binomial intervals."
+  },
+  "matched_three_second_control": {
+    "architecture": "Fixed FT64, identical model architecture and optimization settings",
+    "feature_cache": "Exactly the prior verified three-second cache with the same 27999 parent records and groups",
+    "inner_evidence": "Reuse only the previous 12 FT64 inner-validation results and their best epochs, verifying their completed artifact hashes",
+    "outer_epochs": "For each outer pose, ceil(median(the corresponding three prior FT64 inner best epochs))",
+    "outer_refit": "Fresh weights; all 21 non-test groups; fit normalization on those three-second training records; seed 20261007 + outer_pose * 100 + 99",
+    "tests": "Identical seven held-out groups and retained parent records per outer pose; report equal-28-group OOF accuracy and paired group differences against one-second variants",
+    "outer_scores_in_selection": false,
+    "historical_result": "The prior 96.65% nested multi-architecture result remains a separate historical row because outer folds could select different Transformer configurations",
+    "comparison_scope": "This comparison fixes architecture and grouped splits while changing input duration and training examples. One-second splitting creates three times as many training rows per epoch; report resulting optimizer-step and training-time differences rather than attributing all change solely to duration."
+  },
+  "deployment": {
+    "input_duration_seconds": 1.0,
+    "model": "One fresh fixed-FT64 model trained on all 83997 one-second segments in all 28 physical groups",
+    "selection": "FT64 preset fixed before this follow-up; training duration uses only its 12 inner-validation runs",
+    "epochs": "ceil(median(all 12 new one-second best inner epochs))",
+    "seed": 20261407,
+    "normalization": "Fresh one-second feature moments fitted on all retained segment rows",
+    "training": "Fresh weights and the same frozen one-second optimizer settings; no old model weights or distilled outputs",
+    "independent_test_claim": false,
+    "evaluation_scope": "Outer OOF metrics describe the grouped training-and-selection procedure. The all-data deployment model has no separate independent-test accuracy.",
+    "metadata": "Declare required duration=1 second and tabular input [batch,108]; remove or override inherited three-second-only descriptions in the deployment contract",
+    "parity": "If exported, verify source/export prediction parity on the lab Linux host and report separately from generalization accuracy; phone timing and actual stop-at-one-second capture remain unmeasured"
+  },
+  "reference": {
+    "url": "https://arxiv.org/abs/2007.03874",
+    "reported_accuracy": 0.8655,
+    "experiment": "Twenty-four locations/surfaces and mean four-fold accuracy",
+    "interpretation": "Numerical reference only; different classes, data collection and test protocols preclude a direct claim of superiority"
+  },
+  "limits": [
+    "The prior three-second outer test results have already been inspected. This is a follow-up comparison using the same standard physical-group partitions, with no fresh independent test set.",
+    "Each class-pose combination contains one stationary placement; three segments and repeated recordings are correlated observations.",
+    "Splitting records multiplies training rows, not independently sampled surfaces or placements.",
+    "Class identity remains confounded with collection date and environment.",
+    "All three segment positions come from continuous three-second vibration; startup and later intervals can have different signal distributions.",
+    "Fixed one-second classification does not establish an adaptive stopping policy, actual end-to-end one-second latency or unknown-surface rejection."
+  ]
+}

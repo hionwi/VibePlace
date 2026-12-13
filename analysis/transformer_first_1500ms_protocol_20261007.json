@@ -1,0 +1,245 @@
+{
+  "protocol": "vibeplace-seven-class-ft64-first-1500ms-grouped-followup-v1",
+  "status": "frozen_before_followup_training_and_test_evaluation",
+  "date": "2026-10-07",
+  "raw_data_root": "../vibeplace-data",
+  "research_root": ".",
+  "prior_protocol": "transformer_first_second_protocol_20261007.json",
+  "model_family": "Fixed FT64 Transformer trained exclusively on excitation-relative [0,1.5) seconds; fresh weights for every run",
+  "classes": [
+    "bed",
+    "clothes",
+    "computerIron",
+    "desk",
+    "plasticChair",
+    "sofa",
+    "stone"
+  ],
+  "label_mapping": "artifacts/analysis-20261007/summary/label_mapping_20261007.json",
+  "group_unit": "One archive / one user-confirmed stationary physical placement; all original recordings and their segments remain together",
+  "source_integrity": "Verify the same 28 raw archive hashes and the completed original three-second parent cache; preserve parent order and exclusions while recomputing all 1.5-second signal features",
+  "record_selection": {
+    "expected_raw_parent_records": 28000,
+    "expected_retained_parent_records": 27999,
+    "segments_per_parent": 1,
+    "expected_retained_records": 27999,
+    "exclude_before_training": [
+      {
+        "archive": "bed_front_vertically.zip",
+        "record_id": "20260926T212624035Z_c32dfaf3-fbe2-4f25-8249-71749839a0bf",
+        "sample_index": 612,
+        "reason": "Same previously excluded audio-read-stall parent"
+      }
+    ],
+    "retain": "Exactly one [0,1.5)-second prefix per retained parent; all prior quality flags retained",
+    "unexpected_invalid_data": "Stop and inspect if any parent or segment cannot satisfy the frozen input contract; do not silently remove difficult or misclassified segments"
+  },
+  "segmentation": {
+    "duration_seconds": 1.5,
+    "source_duration_seconds": 3.0,
+    "segments": [
+      {
+        "segment_index": 0,
+        "label": "first_1500ms",
+        "start_seconds": 0,
+        "end_seconds": 1.5
+      }
+    ],
+    "audio": "Read raw PCM at 44,100 Hz; start = ceil(excitation_request_frame_estimate); recompute 72 acoustic features from [start, start + 66150).",
+    "accelerometer": "Select excitation-relative events in [0, 1.5), independently remove interval-own DC, then apply the existing 36-feature accel_features at duration = 1.5; interpolate only within event coverage.",
+    "features": "108 dimensions per segment: 72 acoustic plus 36 acceleration statistics, with the same named feature order as the FT64 three-second input",
+    "feature_recomputation": "Recompute all 108 features from the contiguous raw 1.5-second prefix; do not concatenate or average cached one-second summaries.",
+    "metadata": "parent_index and segment_index identify provenance and grouping only; neither is a model input",
+    "coverage_check": "One row per retained parent; source_parent_row_index=row_index=parent_index, segment_index=0",
+    "interpretation": "The prefix comes from a planned continuous 3-second capture. Actual stopping at 1.5 seconds and phone end-to-end latency require separate measurement.",
+    "input_interval_seconds": [
+      0,
+      1.5
+    ]
+  },
+  "pose_ids": {
+    "0": {
+      "screen_face": "face_up",
+      "inplane_orientation": "vertical"
+    },
+    "1": {
+      "screen_face": "face_down",
+      "inplane_orientation": "vertical"
+    },
+    "2": {
+      "screen_face": "face_up",
+      "inplane_orientation": "horizontal"
+    },
+    "3": {
+      "screen_face": "face_down",
+      "inplane_orientation": "horizontal"
+    }
+  },
+  "primary_split": {
+    "outer_folds": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "rule": "Outer fold p tests all seven physical groups of pose p and develops on the other 21 groups, exactly matching the established parent-level split",
+    "group_id_rule": "groups = 4 * class_index + pose",
+    "outer_development_groups": 21,
+    "outer_test_groups": 7,
+    "outer_test_parent_records": {
+      "0": 6999,
+      "1": 7000,
+      "2": 7000,
+      "3": 7000
+    },
+    "outer_test_segment_records": {
+      "1": 7000,
+      "0": 6999,
+      "2": 7000,
+      "3": 7000
+    },
+    "separation": "All segments from one parent and all parents from one stationary placement remain in the same split. Randomly splitting segment rows is forbidden."
+  },
+  "inner_selection": {
+    "folds": "The three pose IDs other than the outer test pose",
+    "rule": "For outer p and inner q, validate all seven groups with pose q and train the 14 groups whose poses are neither p nor q",
+    "candidate_selection": "FT64 is fixed before this 1.5-second follow-up; no architecture search.",
+    "normalization": "Fit feature moments only on the 1.5-second rows in the 14 training groups.",
+    "checkpoint_selection": "Highest equal-group validation accuracy; tie by lower equal-group cross-entropy, then earlier epoch",
+    "maximum_epochs": 30,
+    "early_stopping_patience": 6,
+    "refit_epoch_selection": "ceil(median(the three best inner epochs for the current outer fold))",
+    "jobs": 12,
+    "forbidden": "No architecture search, later-segment training, outer-score tuning or seed selection"
+  },
+  "frozen_search_space": {
+    "architecture_source": "analysis/surface_transformer.py",
+    "architecture_version": "vibeplace-surface-transformer-v1",
+    "presets": {
+      "ft64": {
+        "variant": "ft",
+        "width": 64,
+        "heads": 4,
+        "depth": 2
+      }
+    },
+    "common": {
+      "num_classes": 7,
+      "ff_multiplier": 2,
+      "dropout": 0.15,
+      "attention_dropout": 0.1,
+      "feature_dropout": 0.05,
+      "layer_norm_epsilon": 1E-05,
+      "audio_bands": 64,
+      "audio_frames": 298,
+      "audio_segments": 4,
+      "accel_frames": 600,
+      "accel_channels": 4,
+      "accel_segments": 24,
+      "tabular_features": 108
+    },
+    "input_contract": "108 statistics from [0, 1.5), one token per feature. Inherited unused signal-branch dimensions do not constrain prefix length.",
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.01,
+    "label_smoothing": 0.05,
+    "batch_size": 128,
+    "gradient_clip_norm": 5.0,
+    "gradient_nonfinite": "Abort on a nonfinite gradient norm",
+    "learning_rate_schedule": "constant",
+    "augmentation": "Model dropout and scalar-feature masking only",
+    "sampling": "Shuffle every 1.5-second training row once per epoch using independent numpy.default_rng(seed).",
+    "training_loss_weights": "Inverse training-group segment count, normalized to mean one over training segment rows",
+    "normalization": {
+      "fit_scope": "Training segment rows of the current inner or refit split only",
+      "moments_precision": "float64",
+      "moment_weighting": "Equal weight for every training segment; population variance from sum/sum-of-squares with negative numerical variance clamped to zero",
+      "tabular": "One mean and standard deviation per feature",
+      "minimum_standard_deviation": 1E-06,
+      "after_standardization_clip": [
+        -8,
+        8
+      ],
+      "deployment": "Persist exact fitted tabular_mean and tabular_std with each checkpoint"
+    },
+    "precision": "FP32; AMP and TF32 disabled; deterministic algorithms enabled; cuDNN disabled",
+    "inner_seed": "20261007 + outer_pose * 100 + inner_pose * 10",
+    "final_seed": "20261007 + outer_pose * 100 + 99",
+    "implementation_manifest": "Save resolved model configuration, optimizer and preprocessing settings, cache hashes, source hashes, runtime versions, parameter count and seed before training"
+  },
+  "refit": {
+    "jobs": 4,
+    "training_groups": "All 21 development groups, using one 1.5-second prefix per retained parent.",
+    "initialization": "Fresh random weights at the fixed final seed; no previous model or inner checkpoint weights",
+    "normalization": "Refit feature moments on all 1.5-second rows in the 21 development groups.",
+    "epochs": "Fixed ceiling of the median three inner best epochs; no refit early stopping",
+    "forbidden": "No outer test information in that fold's fitting, learned preprocessing, stopping or epoch selection"
+  },
+  "primary_test": {
+    "opening": "Complete all 12 inner jobs and four fresh outer refits before any outer-test prediction.",
+    "metric": "Mean top-1 accuracy across 28 physical groups using each retained parent first 1.5 seconds.",
+    "expected_oof_rows": 27999,
+    "expected_oof_parent_records": 27999,
+    "expected_oof_groups": 28,
+    "numerical_target": 0.8655,
+    "report_also": [
+      "Micro accuracy, macro F1, confusion matrix, and per-class, per-group and per-fold results",
+      "Paired group comparison with the completed first-second-only model on the same parents",
+      "Previously completed fixed-FT64 three-second control, labeled as a historical reused-group comparison",
+      "Training epochs, optimizer steps, environment and parameter count"
+    ],
+    "new_class_subset": [
+      "clothes",
+      "computerIron",
+      "plasticChair",
+      "stone"
+    ],
+    "previously_inspected_class_subset": [
+      "bed",
+      "desk",
+      "sofa"
+    ],
+    "coverage_check": "Exactly 27,999 OOF predictions: one [0, 1.5) prefix per parent.",
+    "uncertainty": "27999 repeated recordings correspond to 28 stationary groups; report group/fold scores, no independent-row binomial interval"
+  },
+  "matched_three_second_control": {
+    "source_run": "results/vibeplace/20261007-transformer-1s-v1/control_3s",
+    "comparison_scope": "Same row count, architecture, grouping, optimization settings and seeds; independently selected inner-validation epochs may differ",
+    "policy": "Reuse completed fixed-FT64 3-second OOF results for the same parents/groups, with source hashes checked"
+  },
+  "deployment": {
+    "input_duration_seconds": 1.5,
+    "model": "One fresh FT64 trained on all 27,999 first-1.5-second rows.",
+    "selection": "FT64 preset fixed before this follow-up; training duration uses only its 12 inner-validation runs",
+    "epochs": "ceil(median(all 12 new 1.5-second best inner epochs))",
+    "seed": 20261407,
+    "normalization": "Feature moments fitted on all first-1.5-second rows.",
+    "training": "Fresh weights and the same frozen optimizer settings; no previous model weights or distilled outputs.",
+    "independent_test_claim": false,
+    "evaluation_scope": "Outer OOF metrics describe the grouped training-and-selection procedure. The all-data deployment model has no separate independent-test accuracy.",
+    "metadata": "required_duration_seconds = 1.5; input_interval_seconds = [0, 1.5]; tabular float32[batch, 108].",
+    "parity": "Verify full 27,999-row PyTorch/ONNX numerical and categorical agreement on laboratory Linux; phone latency is unmeasured.",
+    "input_interval_seconds": [
+      0,
+      1.5
+    ]
+  },
+  "reference": {
+    "url": "https://arxiv.org/abs/2007.03874",
+    "reported_accuracy": 0.8655,
+    "experiment": "Twenty-four locations/surfaces and mean four-fold accuracy",
+    "interpretation": "Numerical reference only; different classes, data collection and test protocols preclude a direct claim of superiority"
+  },
+  "limits": [
+    "This 1.5-second follow-up was requested after inspecting earlier one-second results and reuses the same 28 groups; it is not a fresh independent test.",
+    "Each class-pose combination is one fixed placement; repeated recordings are correlated.",
+    "Class, collection date and environment remain partly confounded.",
+    "Underlying capture continued for 3 seconds; actual stopping at 1.5 seconds and phone latency remain unmeasured.",
+    "No unknown-surface rejection or adaptive stopping is evaluated."
+  ],
+  "prior_first_second_control": {
+    "policy": "Reuse previously frozen OOF predictions for exactly the same parents/groups; verify checkpoint/metric provenance",
+    "comparison_scope": "Same FT64,number of training rows,group splits,optimizer and seed rules; interval-dependent features and inner-selected epochs may differ",
+    "source_run": "results/vibeplace/20261007-transformer-first-second-v2"
+  }
+}

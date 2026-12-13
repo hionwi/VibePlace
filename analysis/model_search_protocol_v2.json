@@ -1,0 +1,28 @@
+{
+  "objective": "Improve accuracy on the existing complete-batch tests toward or above the 86.55 percent numerical reference in VibroTag",
+  "reference": "https://arxiv.org/abs/2007.03874",
+  "reference_accuracy": 0.8655,
+  "reference_scope": "Paper average fourfold accuracy over 24 locations; current dataset has four classes and different collection/split conditions. Numerical reference only, not a matched method-superiority claim.",
+  "features": "data/vibeplace/features-v1",
+  "results": "results/vibeplace/20260929-model-search",
+  "fixed_records": 15999,
+  "fixed_groups": 16,
+  "primary_metric": "Pooled out-of-fold 3-second accuracy over every v1-valid record; report unweighted fold mean and batch-balanced macro recall too",
+  "split": "Unchanged v1 whole-batch folds. For each class sorted by batch UTC, test rank i, validate rank (i+1)%4, train other two.",
+  "fit_scope": "Fit normalization, templates, model weights only on training groups. Select per-fold configurations/checkpoints using validation groups. Hold complete test groups out of fitting.",
+  "search_status": "Exploratory reuse of previously inspected tests, now explicitly requested by user. Log all completed candidates and failed attempts. Fresh independent collection remains needed for generalization claims.",
+  "round_1": [
+    "CNN: BN vs GroupNorm, additional shape-only audio and centered acceleration with temporal statistics pooling",
+    "Summary features: audio shape/full, rotationally invariant centered acceleration, ridge/kNN/small MLP",
+    "Raw audio: higher-resolution spectrum and active-versus-preroll foreground contrast",
+    "Raw sensors: earlier baseline DSP on all same valid records",
+    "VibroTag-inspired periodic morphology, ACF and cepstral features"
+  ],
+  "constraints": [
+    "Retain original labels, exclusions and test membership",
+    "Do not use filename, date, batch ID or test labels as predictive inputs",
+    "Retain original v1 results and all search history",
+    "Train and run numerical checks on laboratory Linux only",
+    "Export a verified compact model when a suitable neural candidate is found; phone runtime claims require separate phone measurements"
+  ]
+}

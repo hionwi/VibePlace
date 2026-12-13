@@ -1,0 +1,12 @@
+{
+  "protocol": "vibeplace-fixed-outer-test-refit-v3",
+  "reason": "The initial pipeline reserved 25% validation and trained only50%. After selecting hyperparameters and epoch counts with those validation groups, refit on all75% non-test groups to use available data.",
+  "outer_test": "Exactly the original v1 test_indices for each fold; 4 complete batches, one per class; all15999 records test once across folds",
+  "inner_selection": "Existing train8groups / val4groups model-search results fix configuration and number of epochs before refit",
+  "refit_training": "Union of inner train+validation:12 groups, approximately12000 records per fold. Fit normalization on this union and train a fresh model for the already fixed number of epochs.",
+  "fixed_inputs": "Same feature cache, labels, quality exclusions and raw source data",
+  "no_outer_feedback": "No outer-test data in fitting, normalization, epoch selection or stopping. Evaluate only after fixed refit completes.",
+  "families": ["selected legacy MLP", "selected tiny tanh MLP", "selected ridge-residual MLP", "ridge control", "compact CNN variants"],
+  "reporting": "Report separately from50%-train v2 experiments; improvements may arise from larger training data as well as model changes. Dataset/model search already inspected prior test scores, so exploratory accuracy only.",
+  "goal_reference": "86.55% paper numerical reference; paper24locations and current4classes are distinct experiments"
+}

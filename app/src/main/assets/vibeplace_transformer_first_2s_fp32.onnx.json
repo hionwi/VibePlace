@@ -1,0 +1,23 @@
+{
+  "model": "vibeplace_transformer_first_2s_fp32.onnx",
+  "sha256": "f33530b376b553992740ba37c4d8bd32b91a7c9dbcba361d0d1fa91d12a93491",
+  "interval_seconds": [
+    0,
+    2
+  ],
+  "audio_samples": 88200,
+  "input": "raw 108 float32 DSP features; normalization and clipping embedded",
+  "classes": [
+    "bed",
+    "clothes",
+    "computerIron",
+    "desk",
+    "plasticChair",
+    "sofa",
+    "stone"
+  ],
+  "checkpoint_sha256": "d31580b431f5a4de565802d5f6c60ad1e16930ea2b8097c20eee7e57467c2026",
+  "parity_rows": 14067,
+  "argmax_agreement": 14067,
+  "max_abs_logit_error": 1.9073486328125e-06
+}

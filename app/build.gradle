@@ -1,0 +1,53 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.vibeplace.collector'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.vibeplace.collector'
+        minSdk 26
+        targetSdk 35
+        versionCode 8
+        versionName '0.6.1'
+        testInstrumentationRunner 'com.vibeplace.collector.SurfaceParityInstrumentation'
+        buildConfigField 'boolean', 'RECOGNIZER_ONLY', 'false'
+        buildConfigField 'boolean', 'TWO_SECOND_TEST', 'false'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        release { minifyEnabled false }
+        placements {
+            initWith debug
+            applicationIdSuffix '.placements'
+            ndk { abiFilters 'arm64-v8a' }
+        }
+        recognizer {
+            initWith debug
+            applicationIdSuffix '.recognizer'
+            manifestPlaceholders = [recognizerLabel: 'VibePlace 1 s']
+            buildConfigField 'boolean', 'RECOGNIZER_ONLY', 'true'
+            ndk { abiFilters 'arm64-v8a' }
+        }
+        twoSecondTest {
+            initWith recognizer
+            applicationIdSuffix '.twosecond'
+            manifestPlaceholders = [recognizerLabel: 'VibePlace 2 s']
+            buildConfigField 'boolean', 'TWO_SECOND_TEST', 'true'
+        }
+    }
+    sourceSets.twoSecondTest.manifest.srcFile 'src/recognizer/AndroidManifest.xml'
+    testBuildType project.findProperty('vpTestBuildType') ?: 'recognizer'
+    packaging {
+        resources.excludes += ['META-INF/versions/**/OSGI-INF/**']
+    }
+}
+
+dependencies {
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.30.0'
+    implementation 'com.github.mwiede:jsch:2.28.7'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.84'
+}

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView android:id="@+id/recognition_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Surface recognition" android:textColor="#173E37" android:textSize="29sp"
+        android:fontFamily="sans-serif-medium"/>
+    <TextView android:id="@+id/recognition_intro" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:textColor="#4C645A" android:textSize="15sp"
+        android:text="Set the phone down. Tap Identify surface and release it during the 1-second vibration."/>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="24dp" android:minHeight="168dp" android:padding="22dp"
+        android:background="@drawable/recognition_card" android:orientation="vertical">
+        <TextView android:id="@+id/recognition_caption" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="#D7F281" android:textSize="14sp"
+            android:text="Prediction"/>
+        <TextView android:id="@+id/recognition_result" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textSize="34sp"
+            android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium"
+            android:accessibilityLiveRegion="polite" android:text="Ready to identify"/>
+        <TextView android:id="@+id/recognition_detail" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textSize="14sp"
+            android:textColor="#E2ECE5" android:lineSpacingExtra="2dp"/>
+        <ProgressBar android:id="@+id/recognition_progress" style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="12dp"
+            android:progressTint="#D7F281" android:progressBackgroundTint="#637C70"
+            android:max="1000" android:visibility="gone"/>
+    </LinearLayout>
+
+    <Button android:id="@+id/recognition_start" android:layout_width="match_parent"
+        android:layout_height="56dp" android:layout_marginTop="14dp" android:text="Identify surface"
+        android:textSize="17sp" android:textColor="#173E37" android:fontFamily="sans-serif-medium"
+        android:textAllCaps="false" android:stateListAnimator="@null"
+        android:background="@drawable/recognition_action" android:backgroundTint="@null"/>
+    <TextView android:id="@+id/recognition_time" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="12dp"
+        android:textSize="13sp" android:textColor="#4C645A" android:visibility="gone"/>
+    <Button android:id="@+id/recognition_calibrate" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="8dp"
+        style="?android:attr/borderlessButtonStyle" android:text="Label this measurement" android:textColor="#215E4C"
+        android:textAllCaps="false" android:visibility="gone"/>
+    <TextView android:id="@+id/recognition_calibration_note" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:textSize="14sp" android:textColor="#355248"
+        android:accessibilityLiveRegion="polite" android:visibility="gone"/>
+
+    <TextView android:id="@+id/recognition_footer" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:textSize="13sp" android:textColor="#57695F"
+        android:text="If the signal is uncertain, you will see Unable to confirm. To calibrate a known surface, lift and replace the phone, then measure and label two separate placements."/>
+    <Button android:id="@+id/recognition_manage" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="6dp"
+        style="?android:attr/borderlessButtonStyle" android:text="Manage calibration" android:textColor="#215E4C"
+        android:textAllCaps="false" android:visibility="gone"/>
+    <Button android:id="@+id/recognition_switch_model" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="6dp"
+        style="?android:attr/borderlessButtonStyle" android:textColor="#215E4C"
+        android:textAllCaps="false" android:visibility="gone"/>
+</LinearLayout>

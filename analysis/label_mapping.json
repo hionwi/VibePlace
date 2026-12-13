@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "confirmed_by_user_on": "2026-09-29",
+  "raw_data_root": "../vibeplace-data",
+  "surface_source": "ZIP filename prefix: bed, desk, shelf, sofa. Embedded surface_id/name are unchanged collection defaults and cannot provide the four labels.",
+  "contact_semantics": {
+    "front": {"screen_face": "up", "contact_side": "phone_back"},
+    "back": {"screen_face": "down", "contact_side": "screen"}
+  },
+  "filename_aliases": {
+    "sofa_front__horizontally.zip": "sofa_back_vertically.zip",
+    "sofa_front__vertically.zip": "sofa_front_vertically.zip"
+  },
+  "correction_evidence": {
+    "sofa_front__horizontally.zip": {
+      "batch_id": "batch_20260928T021218447Z_b9265779-c00b-4529-bd8a-57b924336bc3",
+      "user_statement": "front 是背面接触表面；新的文件是 sofa_back_vertically",
+      "interpretation": "The newer of the two sofa front/horizontal files is the corrected back/vertical batch.",
+      "pre_vibration_gravity_z_m_s2_spot_checks": [-9.78, -9.77, -9.76],
+      "gravity_note": "Gravity supports screen-down only. Vertical versus horizontal is supplied by the user's correction."
+    }
+  },
+  "raw_files_modified": false,
+  "model_classes": ["bed", "desk", "shelf", "sofa"],
+  "nuisance_factors": ["screen_face", "inplane_orientation"],
+  "split_group": "placement_group_id, falling back to batch_id; merge any batches from the same physical placement if discovered"
+}

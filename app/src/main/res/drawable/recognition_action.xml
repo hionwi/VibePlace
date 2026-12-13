@@ -1,0 +1,6 @@
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#30235E4D">
+    <item><shape>
+        <solid android:color="#D7F281"/>
+        <corners android:radius="14dp"/>
+    </shape></item>
+</ripple>
